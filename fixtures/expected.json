@@ -1,0 +1,13 @@
+{
+  "schemaVersion": "internal.direction.v1",
+  "symbol": "DEMO",
+  "windowEndTimestamp": 1790816580000,
+  "price": 110.929841,
+  "prediction": "SELL_HOLD",
+  "code": -1,
+  "probabilities": {
+    "SELL_HOLD": 0.36461393817973436,
+    "NEUTRAL": 0.5132799603361522,
+    "BUY_HOLD": 0.12210610148411358
+  }
+}

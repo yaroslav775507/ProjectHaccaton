@@ -1,0 +1,111 @@
+{
+  "variant": "v2",
+  "version": "direction-1m-v2",
+  "features": [
+    "rd",
+    "rd_delta_1",
+    "rd_delta_10",
+    "rd_delta_60",
+    "rd_z_30",
+    "sigma_30",
+    "sigma_5_ratio",
+    "return_z_1",
+    "return_z_3",
+    "return_z_5",
+    "return_z_10",
+    "return_z_20",
+    "return_z_60",
+    "up_share_10",
+    "up_share_30",
+    "flat_share_30",
+    "range_pos_10",
+    "range_pos_61",
+    "last_range",
+    "body",
+    "close_pos",
+    "range_mean_10",
+    "log_volume_z",
+    "log_volume_shift",
+    "distance_sma_10",
+    "distance_sma_30",
+    "return_autocorr_30",
+    "rd_sigma_30",
+    "rd_price_sigma_ratio_30",
+    "rd_change_z_3",
+    "rd_price_z_gap_3",
+    "rd_price_return_gap_3",
+    "rd_change_z_10",
+    "rd_price_z_gap_10",
+    "rd_price_return_gap_10",
+    "rd_change_z_30",
+    "rd_price_z_gap_30",
+    "rd_price_return_gap_30",
+    "rd_change_z_60",
+    "rd_price_z_gap_60",
+    "rd_price_return_gap_60",
+    "rd_price_mean_gap_5",
+    "rd_price_mean_gap_15",
+    "rd_price_mean_gap_30",
+    "rd_price_mean_gap_60"
+  ],
+  "weights": [
+    0.6,
+    0.4
+  ],
+  "policy": {
+    "move_min": 0.31,
+    "side_min": 0.8
+  },
+  "artifact": "direction-1m-v2.joblib",
+  "sha256": "1a93b762f7aa3e18cbd405a76db2d6de41ad3aabc9d0c39611fb06dc0af95368",
+  "model_version": "direction-1m-v2-1a93b762f7aa",
+  "architecture": "movement_then_direction",
+  "classes": {
+    "-1": "SELL_HOLD",
+    "0": "NEUTRAL",
+    "1": "BUY_HOLD"
+  },
+  "timeframe": "1m",
+  "input_shape": [
+    64,
+    6
+  ],
+  "train_counts": [
+    74277,
+    301994,
+    69920
+  ],
+  "stages": {
+    "movement": 446191,
+    "direction": 144197
+  },
+  "estimator_params": {
+    "movement": {
+      "max_iter": 165,
+      "learning_rate": 0.075,
+      "max_leaf_nodes": 23,
+      "min_samples_leaf": 180,
+      "l2_regularization": 4,
+      "early_stopping": false
+    },
+    "direction": {
+      "max_iter": 125,
+      "learning_rate": 0.075,
+      "max_leaf_nodes": 19,
+      "min_samples_leaf": 180,
+      "l2_regularization": 4,
+      "early_stopping": false
+    }
+  },
+  "python": "3.12",
+  "sklearn": "1.7.2",
+  "inference_sha256": "2506067a30002b85fd71847e8b9e678a72f6704749139f94dd5c14447b6eae65",
+  "training_sha256": "e7b938da48dba73768368f7612aa2d9910bfc9d214c1eba7e94f6eab20e72132",
+  "hashes": {
+    "dataset-manifest.json": "08c9c1eabaf7ad2c96b9dd96cfc3841d8bd977cf976280c5147a6e4f052e7c2e",
+    "train.json": "c64e1a656e4a75a124186a3166b4d56858035fa423e6dd3a596be25bee24891a",
+    "validation.json": "41606a515720f1f7effe3ae08ba7ab7b461de6bea8e4200179091c4ee6e7a76e",
+    "label-definition.json": "9cbd2c3c852d9d0c16569367935d01c9f4b6dd1320d1580ba5eb867f58f0e8e9",
+    "v2/feature-schema.json": "1c4115a31090ba806a3aa9903fa2abfae9a6490ddaadd9faa2b0248d8596c5aa"
+  }
+}

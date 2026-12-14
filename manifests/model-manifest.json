@@ -1,0 +1,45 @@
+{
+  "version": "direction-1m-v1",
+  "model_version": "direction-1m-v1-09998e431f18",
+  "sha256": "09998e431f186815acf2587807210d0ceabe37d136bd8bf791354dc81ccb3c10",
+  "artifact": "direction-1m-v1.joblib",
+  "sklearn": "1.7.2",
+  "python": "3.12",
+  "timeframe": "1m",
+  "mapping": {
+    "-1": "SELL_HOLD",
+    "0": "NEUTRAL",
+    "1": "BUY_HOLD"
+  },
+  "weights": [
+    0.4,
+    0.3,
+    0.2,
+    0.1
+  ],
+  "policy": {
+    "exponent": 0.75,
+    "margin": 0.015
+  },
+  "prior": [
+    0.1664690681793223,
+    0.6768267401180212,
+    0.15670419170265648
+  ],
+  "majority": 0,
+  "rule": {
+    "sign": -1,
+    "threshold": 0.8
+  },
+  "hashes": {
+    "dataset-manifest.json": "08c9c1eabaf7ad2c96b9dd96cfc3841d8bd977cf976280c5147a6e4f052e7c2e",
+    "feature-schema.json": "77b1a3b1f99ac480f00a0ee37ced9b2f9d7a74b5279640a7fb819b92f90bb5d3",
+    "label-definition.json": "9cbd2c3c852d9d0c16569367935d01c9f4b6dd1320d1580ba5eb867f58f0e8e9",
+    "train.json": "c64e1a656e4a75a124186a3166b4d56858035fa423e6dd3a596be25bee24891a",
+    "validation.json": "41606a515720f1f7effe3ae08ba7ab7b461de6bea8e4200179091c4ee6e7a76e"
+  },
+  "config_sha256": "33b4cf43a8d44f9b217a254f81d471bdc2d2d511950e784ac7c0b6a34faf58b3",
+  "builder_sha256": "a925f09efe6705695a0110b172e42c28e974a893b6a3bbb0860d42e273af7b04",
+  "train_sha256": "6a9adf32c429a10fe976365fde7706160bdd8b8afad4174bb73572f618519f54",
+  "predict_sha256": "ab0ca4a4507ba43772e94b32840f082b05ba3a522c401f64d42d1f8768744927"
+}

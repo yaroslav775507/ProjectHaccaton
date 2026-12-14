@@ -1,0 +1,63 @@
+{
+  "version": "direction-1m-v2",
+  "reference": "direction-1m-v1",
+  "smoothers": [
+    [
+      0.6,
+      0.4
+    ],
+    [
+      0.5,
+      0.3,
+      0.2
+    ],
+    [
+      0.4,
+      0.3,
+      0.2,
+      0.1
+    ]
+  ],
+  "move_min": [
+    0.31,
+    0.33,
+    0.35,
+    0.37,
+    0.39,
+    0.41,
+    0.43,
+    0.45,
+    0.47,
+    0.5
+  ],
+  "side_min": [
+    0.5,
+    0.55,
+    0.6,
+    0.65,
+    0.7,
+    0.75,
+    0.8,
+    0.85
+  ],
+  "f1_tolerance": 0.002,
+  "selection": "Maximize validation macro-F1 with accuracy at least that of train majority on validation. Within tolerance prefer fewer switches. If infeasible use all candidates.",
+  "comparison": {
+    "weights": [
+      0.6,
+      0.4
+    ],
+    "exponent": 0.55,
+    "margin": 0.015
+  },
+  "stages": {
+    "movement": {
+      "max_iter": 165,
+      "max_leaf_nodes": 23
+    },
+    "direction": {
+      "max_iter": 125,
+      "max_leaf_nodes": 19
+    }
+  }
+}

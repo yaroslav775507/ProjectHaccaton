@@ -1,0 +1,19 @@
+{
+  "version": "direction-1m-v1",
+  "mapping": {
+    "-1": "SELL_HOLD",
+    "0": "NEUTRAL",
+    "1": "BUY_HOLD"
+  },
+  "horizon": 10,
+  "lookback": 64,
+  "vol_period": 30,
+  "sigma_factor": 0.65,
+  "min_log_return": 0.001,
+  "persistence": 7,
+  "fraction_of_band": 0.25,
+  "formula": "b=max(min_log_return,sigma_factor*sqrt(H)*std(last 30 log returns,ddof=0)). For s in {-1,+1}, d[k]=s*log(close[t+k]/close[t]). Return s if d[H]>=b and count(d[k]>fraction_of_band*b)>=persistence, else 0.",
+  "unavailable": "Exclude if any missing timestamp in [t-63,t+10] or outside the split.",
+  "label_available_timestamp": "timestamp[t+10]+60000 ms (open-time convention)",
+  "code_sha256": "7564b7c6e2183b26b5205733a7919bc53fa099317c7b25fb32fd21c61a71ca46"
+}

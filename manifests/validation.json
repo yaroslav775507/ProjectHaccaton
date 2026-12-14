@@ -1,0 +1,12 @@
+{
+  "raw_rows": 1636030,
+  "warmup": 30345,
+  "no_future": 4756,
+  "eligible": 1600929,
+  "used": 1600929,
+  "segments": 496,
+  "not_sampled": 0,
+  "sha256": "5c23e3dcf965827df1205a7c7c3d2eee048ed2b2cddc356daf20e1865b2ea418",
+  "dataset_sha256": "08c9c1eabaf7ad2c96b9dd96cfc3841d8bd977cf976280c5147a6e4f052e7c2e",
+  "pipeline_sha256": "961a3060b55cad1539f6e95b07aee4578726b2e2598b4586aea6f0c2ccf58dd8"
+}

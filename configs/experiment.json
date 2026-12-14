@@ -1,0 +1,75 @@
+{
+  "version": "direction-1m-v1",
+  "source": "marketscreener-2026-10-v1",
+  "intervals_utc_exclusive_end": {
+    "train": [
+      "2026-10-01",
+      "2026-10-16"
+    ],
+    "validation": [
+      "2026-10-17",
+      "2026-10-22"
+    ],
+    "test": [
+      "2026-10-22",
+      "2026-10-28"
+    ]
+  },
+  "lookback": 64,
+  "horizon": 10,
+  "volatility_period": 30,
+  "min_log_return": 0.001,
+  "sigma_factor": 0.65,
+  "persistence": 7,
+  "fraction_of_band": 0.25,
+  "train_stride": 10,
+  "seed": 42,
+  "hist": {
+    "max_iter": 85,
+    "learning_rate": 0.075,
+    "max_leaf_nodes": 15,
+    "min_samples_leaf": 180,
+    "l2_regularization": 4,
+    "early_stopping": false
+  },
+  "rule_z": [
+    0.5,
+    0.8,
+    1.1,
+    1.5
+  ],
+  "prior_exponents": [
+    0,
+    0.5,
+    0.75,
+    1,
+    1.25
+  ],
+  "margins": [
+    0,
+    0.015,
+    0.03,
+    0.05
+  ],
+  "smoothers": [
+    [
+      1
+    ],
+    [
+      0.6,
+      0.4
+    ],
+    [
+      0.5,
+      0.3,
+      0.2
+    ],
+    [
+      0.4,
+      0.3,
+      0.2,
+      0.1
+    ]
+  ],
+  "f1_tolerance": 0.008
+}
