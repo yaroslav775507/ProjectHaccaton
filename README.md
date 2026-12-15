@@ -32,7 +32,7 @@
 ```bash
 python3.12 -m venv .venv
 source .venv/bin/activate
-python -m pip install -r requirements.txt
+python -m pip install -r requirements-dev.txt
 python -m pip check
 ```
 
@@ -137,3 +137,27 @@ python -m pytest -q
 
 Для внешнего подключения требуется сверка времени закрытия свечи и расчёта RD между статическим
 архивом и онлайн-источником, а также согласование выходного контракта. Все демонстрации локальные.
+
+## Запуск в Docker (Linux / Windows / macOS, CPU)
+
+Для независимой сборки без привязки к локальному Python используйте `Dockerfile` (`python:3.12-slim`) и очищенные `requirements.txt` / `requirements-dev.txt`. Поместите доверенные файлы `*.joblib` в локальную папку `artifacts/`.
+
+```bash
+# Сборка образа
+docker build -t marketscreener-1m:v2 .
+
+# Проверка тестов, демо и smoke-теста внутри контейнера
+docker run --rm -v "$PWD/artifacts:/app/artifacts:ro" marketscreener-1m:v2 python -m pytest -q
+docker run --rm -v "$PWD/artifacts:/app/artifacts:ro" marketscreener-1m:v2 python -m src.demo
+docker run --rm -v "$PWD/artifacts:/app/artifacts:ro" marketscreener-1m:v2 python -m deployment.smoke
+
+# Запуск HTTP-сервиса с сохранением SQLite на диск
+mkdir -p runtime
+docker run -d --name ms-service -p 8000:8000 \
+  -v "$PWD/artifacts:/app/artifacts:ro" \
+  -v "$PWD/runtime:/app/runtime" \
+  marketscreener-1m:v2
+
+```
+
+Для запуска контрольного варианта `flat` или исходной `v1` передайте `-e MS_VARIANT=flat` (или `v1`) в `docker run`. В PowerShell используйте `${PWD}` вместо `$PWD`. Результаты проверки контейнера зафиксированы в `reports/docker-verification.md`.
