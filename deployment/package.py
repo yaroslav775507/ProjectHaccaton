@@ -1,7 +1,6 @@
 """Local handoff archives for the code and the trusted models, distributed separately."""
 from zipfile import ZipFile, ZIP_DEFLATED
 from hashlib import sha256
-from pathlib import Path
 
 from src.common import ROOT, MODEL, MAN, read_json, sha
 
@@ -22,11 +21,13 @@ def archive(target, paths):
 
 def main():
     allowed = ["src", "configs", "deployment", "tests", "fixtures", "reports", "manifests", "notebooks"]
-    paths = [ROOT / f for f in ("README.md", "requirements.txt", ".gitignore")]
+    paths = [ROOT / f for f in ("README.md", "requirements.txt", "requirements-dev.txt",
+                                "Dockerfile", ".dockerignore", ".gitignore")]
     for folder in allowed:
         paths.extend(p for p in (ROOT / folder).rglob("*")
                      if p.is_file() and not p.is_symlink() and
-                     not set(p.parts).intersection({".ipynb_checkpoints", "__pycache__"}) and
+                     not set(p.parts).intersection({".ipynb_checkpoints", "__pycache__", ".venv", "runtime"}) and
+                     not p.name.startswith(".env") and
                      p.suffix in {".py", ".ipynb", ".md", ".png", ".json", ".example", ".sh"})
     dest = ROOT / "dist"
     dest.mkdir(exist_ok=True)

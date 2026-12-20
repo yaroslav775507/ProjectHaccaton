@@ -1,4 +1,4 @@
-"""Dry-run transport to an injected mock. Production protocol is intentionally unspecified."""
+"""Dry-run output to an injected mock. MarketScreener input is in marketscreener.py."""
 import time
 import httpx
 

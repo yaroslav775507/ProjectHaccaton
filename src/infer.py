@@ -1,4 +1,4 @@
-"""Internal 1m contract. No broker or production credentials are used."""
+"""Local 1m inference for internal fixtures and MarketScreener shadow inputs."""
 import argparse
 import hashlib
 import json
@@ -13,6 +13,7 @@ import numpy as np
 
 from src.common import ROOT, L, STEP, LABELS, FIELDS, read_json
 from src.model import load_model
+from src.window_contract import CONTRACT, generated_ms, source_window_error
 from src.predict import predict_windows as predict_v1
 from src.v2.classifier import components, predict_windows as predict_v2
 
@@ -24,7 +25,7 @@ def now_ms():
     return time.time_ns() // 1_000_000
 
 
-def validate(item, generated, now, max_age):
+def validate(item, generated, now, max_age, *, external=False):
     if not isinstance(item,dict):
         return "INVALID_ITEM"
     if item.get("state") != "READY":
@@ -32,18 +33,23 @@ def validate(item, generated, now, max_age):
     sym = item.get("symbol")
     if not isinstance(sym,str) or not re.fullmatch(r"[a-zA-Z0-9._-]{1,48}",sym):
         return "INVALID_SYMBOL"
-    if item.get("pointSymbols") != [sym]*L:
-        return "UNCONFIRMED_SYMBOL"
-    times = item.get("pointTimestamps")
-    if (type(item.get("pointCount")) is not int or item["pointCount"]!=L or
-        type(item.get("windowStartTimestamp")) is not int or type(item.get("windowEndTimestamp")) is not int or
-        not isinstance(times,list) or len(times)!=L or
-        any(type(t) is not int or t<0 or t%STEP for t in times)):
-        return "INVALID_TIMESTAMPS"
-    if (times[0]!=item.get("windowStartTimestamp") or times[-1]!=item.get("windowEndTimestamp")
-        or any(b-a!=STEP for a,b in zip(times,times[1:]))):
-        return "GAP_OR_ORDER"
-    closed = times[-1]+STEP
+    if external:
+        reason = source_window_error(item, generated)
+        if reason:
+            return reason
+    else:
+        if item.get("pointSymbols") != [sym]*L:
+            return "UNCONFIRMED_SYMBOL"
+        times = item.get("pointTimestamps")
+        if (type(item.get("pointCount")) is not int or item["pointCount"]!=L or
+            type(item.get("windowStartTimestamp")) is not int or type(item.get("windowEndTimestamp")) is not int or
+            not isinstance(times,list) or len(times)!=L or
+            any(type(t) is not int or t<0 or t%STEP for t in times)):
+            return "INVALID_TIMESTAMPS"
+        if (times[0]!=item.get("windowStartTimestamp") or times[-1]!=item.get("windowEndTimestamp")
+            or any(b-a!=STEP for a,b in zip(times,times[1:]))):
+            return "GAP_OR_ORDER"
+    closed = item["windowEndTimestamp"] + STEP
     if generated < closed or generated>now or now < closed:
         return "UNCLOSED_OR_FUTURE"
     if now-closed > max_age:
@@ -107,19 +113,26 @@ class Engine:
             return dict(status="NO_SIGNAL",reason=reason,prediction=None)
         response = dict(schemaVersion=SCHEMA,modelVersion=self.version,timeframe="1m",
                         createdAt=now,items=[])
+        external = isinstance(envelope, dict) and "contractVersion" in envelope
+        generated = envelope.get("generatedAt") if isinstance(envelope, dict) else None
+        if external:
+            generated = generated_ms(generated)
+            response["mode"] = "shadow"
         if not self.ready:
             response["items"] = [skip("MODEL_OR_STATE_UNAVAILABLE")]
+        elif external and envelope["contractVersion"] != CONTRACT:
+            response["items"] = [skip("SOURCE_CONTRACT_MISMATCH")]
         elif (not isinstance(envelope,dict) or envelope.get("timeframe")!="1m" or
               envelope.get("featureColumns")!=FIELDS or type(envelope.get("lookbackSteps")) is not int or
               envelope["lookbackSteps"]!=L or
-              type(envelope.get("generatedAt")) is not int or
+              type(generated) is not int or
               not isinstance(envelope.get("items"),list)):
             response["items"] = [skip("INVALID_ENVELOPE")]
         elif not envelope["items"]:
             response["items"] = [skip("NO_DATA")]
         else:
             for item in envelope["items"]:
-                reason = validate(item,envelope["generatedAt"],now,self.max_age)
+                reason = validate(item, generated, now, self.max_age, external=external)
                 if reason:
                     result = skip(reason)
                 else:
@@ -130,7 +143,18 @@ class Engine:
                         result = skip("INFERENCE_OR_STATE_ERROR")
                 if isinstance(item,dict) and isinstance(item.get("symbol"),str):
                     result["symbol"] = item["symbol"][:48]
+                if external and isinstance(item, dict):
+                    state = item.get("state")
+                    result["sourceState"] = state if state in ("READY", "WARMUP") else "UNKNOWN"
+                    issue = item.get("reason")
+                    if issue in ("gap_detected", "stale_data", "not_enough_points"):
+                        result["sourceReason"] = issue
                 response["items"].append(result)
+        if external and envelope["contractVersion"] == CONTRACT and type(generated) is int:
+            response["sourceContractVersion"] = CONTRACT
+            response["sourceGeneratedAt"] = generated
+            if isinstance(envelope.get("items"), list):
+                response["sourceWindowCount"] = len(envelope["items"])
         return response
 
     def _run(self,item,now):
@@ -168,9 +192,19 @@ def main():
     args = parser.parse_args()
     envelope = read_json(args.fixture)
     with TemporaryDirectory() as tmp:
-        engine = (Engine(Path(tmp)/"demo.db", clock=lambda:envelope["generatedAt"], variant=args.variant)
-                  if args.replay else Engine(variant=args.variant))
-        print(json.dumps(engine.process(envelope),ensure_ascii=False,indent=2))
+        if args.replay:
+            generated = envelope.get("generatedAt") if isinstance(envelope, dict) else None
+            if isinstance(generated, str):
+                generated = generated_ms(generated)
+            if type(generated) is not int:
+                parser.error("Replay requires a valid generatedAt")
+            engine = Engine(Path(tmp)/"demo.db", clock=lambda:generated, variant=args.variant)
+        else:
+            engine = Engine(variant=args.variant)
+        result = engine.process(envelope)
+        if args.replay:
+            result["mode"] = "replay"
+        print(json.dumps(result,ensure_ascii=False,indent=2))
 
 
 if __name__=="__main__":

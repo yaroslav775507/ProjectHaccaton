@@ -8,3 +8,7 @@ dist
 notebooks
 artifacts
 *.log
+.env
+.env.*
+**/.env
+**/.env.*
