@@ -12,6 +12,3 @@ artifacts
 .env.*
 **/.env
 **/.env.*
-dashboard/node_modules/
-**/__pycache__/
-**/*.pyc

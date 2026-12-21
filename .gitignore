@@ -10,4 +10,3 @@ runtime/
 .ipynb_checkpoints/
 artifacts/*.joblib
 dist/
-dashboard/node_modules/

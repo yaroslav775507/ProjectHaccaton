@@ -3,8 +3,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 from src.common import CACHE, H, L, STEP, ms
-from src.dashboard.app import app, build_day, day, predictions
-from src.dashboard.models import MODELS, available, load_variant, predict
+from dashboard.backend.app import app, build_day, day, predictions
+from dashboard.backend.models import MODELS, available, load_variant, predict
 from src.infer import predict_windows
 
 

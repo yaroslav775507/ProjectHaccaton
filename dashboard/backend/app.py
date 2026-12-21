@@ -10,7 +10,7 @@ from threadpoolctl import threadpool_limits
 
 from src.common import C, CACHE, H, L, MAN, ROOT, STEP, bounds, ms, read_json, sha
 from src.labels import direction
-from src.dashboard.models import MODELS, available, load_variant, predict
+from dashboard.backend.models import MODELS, available, load_variant, predict
 
 app = FastAPI(title="MarketScreener Replay")
 log = logging.getLogger("uvicorn.error")
@@ -118,4 +118,4 @@ def predictions(symbol: str, date: str, key: str):
         raise HTTPException(503, "Модель недоступна. Проверьте сборку и версию окружения.") from exc
 
 
-app.mount("/", StaticFiles(directory=ROOT/"dashboard"/"public", html=True), name="dashboard")
+app.mount("/", StaticFiles(directory=ROOT/"dashboard"/"frontend"/"public", html=True), name="dashboard")

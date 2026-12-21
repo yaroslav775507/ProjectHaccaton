@@ -31,4 +31,4 @@ if __name__ == "__main__":
         webbrowser.open(URL)
     else:
         threading.Thread(target=open_when_ready, daemon=True).start()
-        uvicorn.run("src.dashboard.app:app", host="127.0.0.1", port=8011)
+        uvicorn.run("dashboard.backend.app:app", host="127.0.0.1", port=8011)
