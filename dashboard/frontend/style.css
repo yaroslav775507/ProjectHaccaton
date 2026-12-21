@@ -256,3 +256,11 @@ details p{margin:10px 0}
 .diagnostics p{color:var(--muted);font-size:12px;line-height:1.6;margin:12px 16px}
 .diagnostics p button{color:var(--accent)}
 .forecast .empty p{max-width:230px;white-space:normal;text-align:center}
+
+.liveSelect,.forecastHead span.picker{position:relative;display:inline-flex;align-items:center;gap:9px}
+.liveSelect select{opacity:0}
+.liveSelect:focus-within{outline:2px solid var(--accent)}
+.liveMeta{color:var(--muted);font-size:12px}
+.liveTools+.toolbar{min-height:62px;border-top:1px solid var(--line)}
+@media(max-width:1100px){nav button svg{display:none}.nav{gap:20px}}
+@media(max-width:760px){.nav{gap:0}.liveTools{flex-direction:row;flex-wrap:wrap;align-items:center}.liveMeta{font-size:11px}}

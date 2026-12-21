@@ -2,7 +2,7 @@ import React,{useEffect,useRef,useState} from 'react';
 import {ChartCandlestick,ChartNoAxesCombined,ChartNoAxesColumn,Maximize2,Minimize2,Pause,Play,SkipBack,SkipForward,RotateCcw,ChevronDown,TrendingUp,TrendingDown,Minus,Info,Clock3} from 'lucide-react';
 import {time,price,percent,period,color,probability,title} from './data';
 
-function Plot({bars,start,end,rows,digits,showVolume,signals,line,seek}) {
+export function Plot({numbered=false,bars,start,end,rows,digits,showVolume,signals,line,seek}) {
   const box=useRef(null);
   const [size,measure]=useState([800,340]);
   const [hover,setHover]=useState(null);
@@ -38,7 +38,7 @@ function Plot({bars,start,end,rows,digits,showVolume,signals,line,seek}) {
       <span className="volume">Объём <b>{mark[5].toLocaleString('ru-RU',{maximumFractionDigits:2})}</b></span>
     </div>
     <div className="plot" ref={box} onPointerMove={e=>setHover(index(e))} onPointerLeave={()=>setHover(null)}
-         onClick={e=>seek(bars[start+index(e)][0])}>
+         onClick={e=>seek?.(bars[start+index(e)][0])}>
       <svg width="100%" height="100%" aria-label="График минутных свечей и объёма">
         <defs><linearGradient id="area" x1="0" x2="0" y1="0" y2="1"><stop stopColor="var(--buy)" stopOpacity=".23"/><stop offset="1" stopColor="var(--buy)" stopOpacity="0"/></linearGradient></defs>
         {Array.from({length:priceTicks+2},(_,i)=>{
@@ -52,7 +52,7 @@ function Plot({bars,start,end,rows,digits,showVolume,signals,line,seek}) {
           const stride=[1,2,5,10,15,20,30,60,120].find(v=>v>=n*.8)||120;
           return t%stride===0&&x(i)>20&&x(i)<right-18?<g key={t}>
             <line x1={x(i)} x2={x(i)} y1={0} y2={base} className="gridline"/>
-            <text textAnchor="middle" x={x(i)} y={h-9}>{time(t)}</text>
+            <text textAnchor="middle" x={x(i)} y={h-9}>{numbered?t:time(t)}</text>
           </g>:null;
         })}
         {line&&<><polygon points={x(0)+','+floor+' '+points+' '+x(data.length-1)+','+floor} fill="url(#area)"/>
@@ -81,7 +81,7 @@ function Plot({bars,start,end,rows,digits,showVolume,signals,line,seek}) {
         </g>}
       </svg>
       {hover!=null&&<div className="tooltip" style={x(hover)<w*.52?{right:86}:{left:16}}>
-        <b>{time(mark[0])} UTC</b>
+        <b>{numbered?'Свеча '+mark[0]:time(mark[0])+' UTC'}</b>
         <span>Закрытие <strong>{price(mark[4],digits)}</strong></span>
         <span>RD <strong>{mark[6].toFixed(4)}</strong></span>
         {rows?.[start+hover]&&<b className={color(rows[start+hover][0])}>{title(rows[start+hover][0])} · {percent(probability(rows[start+hover]))}</b>}
@@ -141,7 +141,7 @@ export function Gauge({row,model,select,error,loading,help,retry,horizon}){
   return <section className="panel forecast">
     <div className="forecastHead"><h2>Прогноз</h2>
       <button title="Как читать прогноз" className="icon" onClick={help}><Info size={15}/></button>
-      <button className="picker" onClick={select}><span className="miniDot"/>{model.name}<ChevronDown size={15}/></button>
+      {select?<button className="picker" onClick={select}><span className="miniDot"/>{model.name}<ChevronDown size={15}/></button>:<span className="picker">{model.name}</span>}
     </div>
     {!row?<div className="empty">{loading?<><div className="spinner"/>Расчёт прогноза…</>:error?<>{error}<button className="btn" onClick={retry}>Повторить</button></>:<>Нет прогноза<br/>Нужно 64 свечи подряд</>}</div>:p==null?
       <div className="empty"><b className={tone}>{title(code)}</b><p>{model.description}</p>Метод не оценивает вероятности</div>:<>

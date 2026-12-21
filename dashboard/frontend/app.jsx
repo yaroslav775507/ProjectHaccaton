@@ -5,8 +5,10 @@ import {Chart,Gauge,Controls,Arrow} from './chart';
 import {get,time,percent,period,price,color,title,useMarket,probability,download} from './data';
 import {score} from './metrics.mjs';
 import './style.css';
+import {Live} from './live';
+import {Radio} from 'lucide-react';
 
-const tabs=[['Обзор',ChartCandlestick],['Сравнение',GitCompareArrows],['Модели',Boxes]];
+const tabs=[['Обзор',ChartCandlestick],['Сравнение',GitCompareArrows],['Модели',Boxes],['Live',Radio]];
 const dateLabel=d=>new Date(d+'T00:00Z').toLocaleDateString('ru-RU',{timeZone:'UTC',day:'numeric',month:'long',year:'numeric'}).replace(' г.','');
 const minutes=x=>x==null?'—':x.toFixed(2).replace('.',',');
 const fmt=x=>x==null?'—':x.toFixed(3).replace('.',',');
@@ -18,7 +20,7 @@ function Header({tab,change,light,theme,help,online}){
   return <header><div className="shell nav">
     <button className="brand" onClick={()=>change(0)}><img src="/mark.svg" alt="" width="33"/>MarketScreener</button>
     <nav>{tabs.map(([label,Icon],i)=><button key={i} className={tab===i?'current':''} onClick={()=>change(i)}><Icon size={17}/>{label}</button>)}</nav>
-    <div className="tools"><span className={'status '+(online?'buy':'sell')}><i/>{online?'Локальный архив':'Нет связи'}</span>
+    <div className="tools">{tab!==3&&<span className={'status '+(online?'buy':'sell')}><i/>{online?'Локальный архив':'Нет связи'}</span>}
       <span className="divider"/>
       <button className="icon" title="Сменить тему" onClick={theme}>{light?<Moon size={18}/>:<Sun size={18}/>}</button>
       <button className="icon" title="Справка" onClick={help}><CircleHelp size={18}/></button>
@@ -166,6 +168,7 @@ function Modal({mode,close,list,symbols,selectSymbol,symbol}){
         <label className="search"><Search size={18}/><input autoFocus placeholder="Найти инструмент" value={q} onChange={e=>setQ(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&names.length)selectSymbol(names[0])}}/></label>
         <div className="symbols">{names.length?names.map(s=><button key={s} onClick={()=>selectSymbol(s)}><SymbolIcon symbol={s}/>{s}{s===symbol&&<Check size={16} className="buy"/>}</button>):<p>Нет совпадений</p>}</div>
       </>:mode==='help'?<div className="help">
+        <b>Live</b><p>Номера 1–64 обозначают порядок свечей в окне. Прогноз относится к последней закрытой свече. Выход из вкладки останавливает обновление.</p>
         <b>История, время UTC</b><p>Свечи закрыты. Время обозначает начало каждой минуты. Нажмите на свечу или переместите ползунок для просмотра прогноза в этот момент. Один шаг плеера равен одной свече. Пропущенные минуты не заполняются.</p>
         <b>Сигналы</b><p>Стрелка отмечает начало нового направленного сигнала. Модель анализирует 64 свечи подряд. Класс выбирается с учётом порогов, поэтому его вероятность может быть ниже другой. Она не показывает доходность.</p>
         <b>Факт и метрики</b><p>Для оценки нужна история 10 следующих минут. Пока эти свечи не закрылись по времени плеера, факт скрыт. Пропуски и границы выборок исключаются. Метрики относятся к видимому отрезку. Accuracy — доля совпадений, Macro-F1 — среднее F1 трёх классов, отсутствующий класс получает 0.</p>
@@ -180,9 +183,9 @@ function Modal({mode,close,list,symbols,selectSymbol,symbol}){
 function Dashboard({catalog}){
   const symbols=Object.keys(catalog.symbols), all=catalog.models.filter(m=>m.available);
   const [symbol,setSymbol]=useState(symbols.includes('ZEC')?'ZEC':symbols[0]);
-  const dates=catalog.symbols[symbol];
+  const dates=catalog.symbols[symbol]??[];
   const [date,setDate]=useState(dates.at(-1)),[minute,setMinute]=useState(990);
-  const [tab,setTab]=useState(0),[mode,modal]=useState(''),[span,setSpan]=useState(120);
+  const [tab,setTab]=useState(symbols.length?0:3),[mode,modal]=useState(''),[span,setSpan]=useState(120);
   const [playing,setPlaying]=useState(false),[speed,setSpeed]=useState(1);
   const [retry,refresh]=useState(0),[light,setLight]=useState(localStorage.getItem('ms-theme')==='light');
   const [ids,setIds]=useState(()=>{
@@ -221,6 +224,9 @@ function Dashboard({catalog}){
   return <>
     <Header tab={tab} change={i=>{setPlaying(false);setTab(i)}} light={light} theme={()=>setLight(!light)} help={help} online={!error}/>
     <main className="shell">
+      {tab===3?<Live configured={catalog.liveConfigured} models={all} help={help}/>:!symbols.length&&tab!==2?
+        <div className="panel empty">Для истории подготовьте .cache/series по инструкции в README.
+          <button className="btn" onClick={()=>setTab(3)}>Перейти в Live</button></div>:<>
       {tab!==2&&<Toolbar {...{symbol,date,dates,seek,currentTime}} intervals={catalog.intervals} range={span} changeSymbol={()=>open('symbol')}
         setDate={updateDay} priceText={last?price(last,digits):'—'} change={last?last/bars[start][1]-1:null}/>}
       {Object.keys(problems).some(k=>ids.includes(k))&&<div className="warning">Не удалось загрузить {models.filter(m=>problems[m.id]).map(m=>m.name).join(', ')} <button className="btn" onClick={again}>Повторить</button></div>}
@@ -237,7 +243,8 @@ function Dashboard({catalog}){
           </div>
           <Table {...{models,primary,span,choose,results,problems,controls,start,metrics,help,save}} setPrimary={select} remove={toggle}/>
         </>}
-      <footer><span>MarketScreener · 1 мин</span><span>Исторические данные · UTC</span></footer>
+      </>}
+      <footer><span>MarketScreener · 1 мин</span><span>{tab===3?'Live · UTC':'Исторические данные · UTC'}</span></footer>
     </main>
     {mode&&<Modal {...{mode,list,symbols,symbol}} close={()=>modal('')} selectSymbol={s=>{
       setSymbol(s);if(!catalog.symbols[s].includes(date))updateDay(catalog.symbols[s].at(-1));modal('')
@@ -247,7 +254,7 @@ function Dashboard({catalog}){
 
 function App(){
   const [data,setData]=useState(null), [error,setError]=useState('');
-  useEffect(()=>{get('/api/catalog').then(d=>Object.keys(d.symbols).length?setData(d):setError('Нет локальной истории. Подготовьте .cache/series по инструкции в README.')).catch(()=>setError('Не удалось подключиться к API.'))},[]);
+  useEffect(()=>{get('/api/catalog').then(setData).catch(()=>setError('Не удалось подключиться к API.'))},[]);
   return data?<Dashboard catalog={data}/>:<div className="empty intro">{error?<>{error}<button className="btn" onClick={()=>location.reload()}>Повторить</button></>:<><div className="spinner"/>MarketScreener</>}</div>
 }
 createRoot(document.getElementById('root')).render(<App/>);

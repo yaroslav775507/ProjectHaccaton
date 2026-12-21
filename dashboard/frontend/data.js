@@ -25,6 +25,7 @@ export function useMarket(symbol, date, ids, retry){
   useEffect(()=>{
     const control=new AbortController();
     setError('');setResults({});setProblems({});setBook({});
+    if(!symbol||!date)return;
     get('/api/history/'+key,control.signal).then(data=>{
       if(!control.signal.aborted)setBook({...data,key});
     }).catch(e=>{if(!control.signal.aborted)setError(e.message)});

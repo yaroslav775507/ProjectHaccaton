@@ -5,6 +5,7 @@ from threading import RLock
 
 import numpy as np
 from fastapi import FastAPI, HTTPException
+from dashboard.backend.live import configured, router
 from fastapi.staticfiles import StaticFiles
 from threadpoolctl import threadpool_limits
 
@@ -31,7 +32,7 @@ def dataset():
 
 @app.get("/api/catalog")
 def catalog():
-    return dict(symbols=dataset()[1], models=[
+    return dict(symbols=dataset()[1], liveConfigured=configured(), models=[
         dict(id=k, name=name, description=desc, available=available(k))
         for k, (name, desc) in MODELS.items()],
         horizon=H, lookback=L, intervals=C["intervals_utc_exclusive_end"])
@@ -118,4 +119,7 @@ def predictions(symbol: str, date: str, key: str):
         raise HTTPException(503, "Модель недоступна. Проверьте сборку и версию окружения.") from exc
 
 
+app.state.model_lock = lock
+app.state.load_model = model
+app.include_router(router)
 app.mount("/", StaticFiles(directory=ROOT/"dashboard"/"frontend"/"public", html=True), name="dashboard")
