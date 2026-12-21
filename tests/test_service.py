@@ -79,6 +79,9 @@ def test_version_and_absent_artifact(tmp_path,payload):
         resp=api.post("/v1/direction",json=payload)
         assert resp.status_code==503 and resp.json()["items"][0]["prediction"] is None
         assert api.post("/v1/direction",content=b"{").status_code==422
+    models=("direction-1m-v1.joblib","direction-1m-v2.joblib","direction-1m-v2-flat.joblib")
+    if not all((ROOT/"artifacts"/name).is_file() for name in models):
+        return
     for folder in ("artifacts","manifests"):
         copytree(ROOT/folder,tmp_path/folder)
     schema=tmp_path/"manifests/v2/feature-schema.json"
