@@ -30,7 +30,8 @@ def native():
     item["pointsCollected"] = item.pop("pointCount")
     item["expectedPoints"] = 64
     item["rdProvenance"] = [
-        {"observationMode":"observed", "rdVersion":RD_VERSION, "availableAt":t + STEP + 20_000}
+        {"observationMode":"observed", "rdVersion":RD_VERSION, "availableAt":t + STEP + 20_000,
+         "receivedAt":t + STEP + 10_000, "computedAt":t + STEP + 15_000}
         for t in times
     ]
     generated = datetime.fromtimestamp((times[-1]+STEP+30_000)/1000, tz=timezone.utc)
@@ -84,6 +85,9 @@ def test_replay_preserves_input_and_legacy_predictions(engine, native, tmp_path)
         availableAt=x["rdProvenance"][3]["availableAt"]+STEP)),
     ("RD_NOT_AVAILABLE", lambda x:x["rdProvenance"][-1].update(
         availableAt=x["rdProvenance"][-1]["availableAt"]+20_000)),
+    ("RD_TIMING_INVALID", lambda x:x["rdProvenance"][2].pop("computedAt")),
+    ("RD_TIMING_INVALID", lambda x:x["rdProvenance"][5].update(
+        receivedAt=x["rdProvenance"][5]["availableAt"]+1)),
     ("INVALID_TIMESTAMPS", lambda x:x.update(windowStartTimestamp=None)),
     ("GAP_OR_ORDER", lambda x:x.update(windowStartTimestamp=x["windowStartTimestamp"]-STEP)),
     ("GAP_OR_ORDER", lambda x:x.update(pointTimestamps=[0]*64)),
@@ -215,3 +219,78 @@ def test_api_on_demand_and_upstream_failure(native, engine, monkeypatch):
     with TestClient(create_app(engine), client=("192.0.2.1",4321)) as api:
         assert api.post("/v1/direction/live").status_code == 403
     assert calls == [False, True]
+
+
+def test_optional_rd_timing_fields_remain_compatible(engine, native):
+    for event in native["items"][0]["rdProvenance"]:
+        event.pop("receivedAt")
+        event.pop("computedAt")
+    assert engine.process(native)["items"][0]["status"] == "OK"
+
+
+def test_health_endpoints_use_fixed_https_paths(monkeypatch):
+    monkeypatch.setenv(source.USER_KEY, "demo")
+    monkeypatch.setenv(source.PASSWORD_KEY, "demo")
+    seen = []
+
+    def handler(req):
+        seen.append(req.url.path)
+        assert req.url.host == "ms.2eng.ru" and req.url.scheme == "https"
+        if req.url.path == "/api/ml/ds/health":
+            return httpx.Response(200, json={"api":"ok", "completedDaysCount":0})
+        if req.url.path == "/api/ml/ds/feature-windows/health":
+            return httpx.Response(200, json={"api":"ok", "summary":{"readyCount":1}})
+        return httpx.Response(404, json={"api":"missing"})
+
+    transport = httpx.MockTransport(handler)
+    assert source.fetch_dataset_health(transport=transport)["completedDaysCount"] == 0
+    assert source.fetch_windows_health(transport=transport)["summary"]["readyCount"] == 1
+    assert seen == ["/api/ml/ds/health", "/api/ml/ds/feature-windows/health"]
+    with pytest.raises(source.SourceError, match="SOURCE_UNHEALTHY"):
+        source.fetch_dataset_health(transport=httpx.MockTransport(
+            lambda _: httpx.Response(200, json={"api":"degraded"})))
+
+
+def test_live_handoff_sends_once_and_rejects_duplicate(engine, native):
+    from src.live import handoff, mock_receiver
+    client, received = mock_receiver()
+    with client:
+        out = handoff(engine, native, client, sleep=lambda _: None)
+    assert out["sent"] == 1 and out["duplicates"] == 0
+    assert out["first"]["items"][0]["status"] == "OK"
+    assert out["second"]["items"][0]["reason"] == "DUPLICATE"
+    body = received[0]["items"][0]
+    assert len(received) == 1
+    assert body["processingId"] == out["first"]["items"][0]["processingId"]
+    assert body["windowEndTimestamp"] == native["items"][0]["windowEndTimestamp"]
+    assert body["prediction"] in ("SELL_HOLD", "NEUTRAL", "BUY_HOLD")
+    assert body["confidence"] == body["probabilities"][body["prediction"]]
+
+
+def test_live_smoke_inspects_mocked_api(engine, native, monkeypatch):
+    from deployment.live_smoke import run
+    monkeypatch.setenv(source.USER_KEY, "demo")
+    monkeypatch.setenv(source.PASSWORD_KEY, "demo")
+
+    def handler(req):
+        if req.url.path == "/api/ml/ds/health":
+            return httpx.Response(200, json={"api":"ok", "datasetProdDirExists":False,
+                                             "completedDaysCount":0})
+        if req.url.path == "/api/ml/ds/feature-windows/health":
+            return httpx.Response(200, json={"api":"ok", "summary":{"readyCount":1}})
+        ready_only = req.url.params.get("readyOnly") == "true"
+        payload = json.loads(json.dumps(native))
+        if ready_only:
+            payload["items"] = [item for item in payload["items"] if item.get("state") == "READY"]
+        return httpx.Response(200, json=payload)
+
+    report = run(transport=httpx.MockTransport(handler), engine=engine,
+                 now=engine.clock())
+    assert report["datasetHealth"]["completedDaysCount"] == 0
+    assert report["inspection"]["readyCount"] == 1
+    assert report["inspection"]["invalidReady"] == []
+    assert report["readyOnly"]["itemCount"] == 1
+    assert report["modelReady"] is True
+    assert report["handoff"]["sent"] == 1
+    assert report["handoff"]["duplicates"] == 0
+    assert report["handoff"]["received"] == 1

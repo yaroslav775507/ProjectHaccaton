@@ -64,4 +64,10 @@ def source_window_error(item, generated):
         if slot != previous_slot + 1:
             return "RD_PUBLICATION_GAP"
         previous_slot = slot
+        received, computed = event.get("receivedAt"), event.get("computedAt")
+        if received is None and computed is None:
+            continue
+        if (type(received) is not int or type(computed) is not int or
+                received < 0 or not received <= computed <= at):
+            return "RD_TIMING_INVALID"
     return None

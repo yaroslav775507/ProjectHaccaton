@@ -9,6 +9,8 @@ from src.common import L, ROOT
 from src.window_contract import CONTRACT
 
 URL = "https://ms.2eng.ru/api/ml/ds/feature-windows"
+DATASET_HEALTH_URL = "https://ms.2eng.ru/api/ml/ds/health"
+WINDOWS_HEALTH_URL = "https://ms.2eng.ru/api/ml/ds/feature-windows/health"
 AUTH_FILE = ROOT / ".venv" / ".env"
 USER_KEY = "MS_API_USERNAME"
 PASSWORD_KEY = "MS_API_PASSWORD"
@@ -46,7 +48,7 @@ def _auth():
     return httpx.BasicAuth(user, password)
 
 
-def _decode(response):
+def _read_json(response):
     if response.status_code != 200:
         code = "SOURCE_AUTH_FAILED" if response.status_code in (401, 403) else "SOURCE_HTTP_ERROR"
         raise SourceError(code, response.status_code)
@@ -61,23 +63,35 @@ def _decode(response):
         data = json.loads(body)
     except (ValueError, RecursionError):
         raise SourceError("SOURCE_INVALID_JSON") from None
-    if not isinstance(data, dict) or data.get("contractVersion") != CONTRACT:
+    if not isinstance(data, dict):
         raise SourceError("SOURCE_CONTRACT_MISMATCH")
     return data
 
 
-def fetch_windows(ready_only=False, *, transport=None, sleep=time.sleep):
+def _decode_windows(response):
+    data = _read_json(response)
+    if data.get("contractVersion") != CONTRACT:
+        raise SourceError("SOURCE_CONTRACT_MISMATCH")
+    return data
+
+
+def _decode_health(response):
+    data = _read_json(response)
+    if data.get("api") != "ok":
+        raise SourceError("SOURCE_UNHEALTHY")
+    return data
+
+
+def _get(url, decode, *, params=None, transport=None, sleep=time.sleep):
     """Fetch once. Retry transient errors twice. Never follow a redirect with credentials."""
-    params = {"contractVersion": CONTRACT, "lookbackSteps": str(L),
-              "readyOnly": "true" if ready_only else "false"}
     auth = _auth()
     with httpx.Client(timeout=httpx.Timeout(12, connect=5), transport=transport,
                       trust_env=False, follow_redirects=False) as client:
         for attempt in range(3):
             try:
-                with client.stream("GET", URL, params=params, auth=auth,
+                with client.stream("GET", url, params=params, auth=auth,
                                    headers={"Accept": "application/json"}) as response:
-                    return _decode(response)
+                    return decode(response)
             except SourceError as exc:
                 if exc.status not in (500, 502, 503, 504) or attempt == 2:
                     raise
@@ -87,3 +101,17 @@ def fetch_windows(ready_only=False, *, transport=None, sleep=time.sleep):
             except httpx.HTTPError:
                 raise SourceError("SOURCE_PROTOCOL_ERROR") from None
             sleep(0.5 * 2**attempt)
+
+
+def fetch_windows(ready_only=False, *, transport=None, sleep=time.sleep):
+    params = {"contractVersion": CONTRACT, "lookbackSteps": str(L),
+              "readyOnly": "true" if ready_only else "false"}
+    return _get(URL, _decode_windows, params=params, transport=transport, sleep=sleep)
+
+
+def fetch_dataset_health(*, transport=None, sleep=time.sleep):
+    return _get(DATASET_HEALTH_URL, _decode_health, transport=transport, sleep=sleep)
+
+
+def fetch_windows_health(*, transport=None, sleep=time.sleep):
+    return _get(WINDOWS_HEALTH_URL, _decode_health, transport=transport, sleep=sleep)
