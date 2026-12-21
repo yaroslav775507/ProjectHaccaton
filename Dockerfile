@@ -20,6 +20,7 @@ COPY manifests ./manifests
 COPY reports ./reports
 COPY src ./src
 COPY tests ./tests
+COPY dashboard/public ./dashboard/public
 
 RUN mkdir -p /app/artifacts /app/runtime
 
