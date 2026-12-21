@@ -1,0 +1,57 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      OMP_NUM_THREADS: "2"
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-dev.txt
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-dev.txt
+          python -m pip check
+
+      - name: Run Python tests
+        run: python -m pytest -q
+
+      - name: Run demo and smoke when model artifacts are present
+        run: |
+          if [ -f artifacts/direction-1m-v2.joblib ] && [ -f artifacts/direction-1m-v1.joblib ] && [ -f artifacts/direction-1m-v2-flat.joblib ]; then
+            python -m src.demo
+            python -m src.infer fixtures/ready.json --replay --variant v2
+            python -m deployment.smoke
+          else
+            echo "Model artifacts are not in the repository; demo and smoke skipped."
+          fi
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Run dashboard metric tests
+        run: node --test dashboard/frontend/metrics.test.mjs
+
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build CPU image
+        run: docker build -t marketscreener-1m:ci .
